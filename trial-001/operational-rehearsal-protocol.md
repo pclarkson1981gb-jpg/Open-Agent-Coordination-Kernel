@@ -50,3 +50,5 @@ Before: each participant records normal tools/method and expected time. After: w
 
 ## Workaround log
 Record time, participant, trigger, workaround, duration, success/failure, information lost, and design implication. Successful workarounds still count as design evidence.
+
+Comparison method: where feasible, same participants complete a comparable task with ordinary tools; record actual time, output quality, coordination effort. Estimates alone are weak evidence. Primary human outcome: voluntary return for phase two, trust in records, independent work without founder rescue.
