@@ -1,20 +1,18 @@
 import os,tempfile,subprocess,sys,json,time,urllib.request,urllib.error
 os.environ['MUSE_NETWORK_DB']=tempfile.mktemp(suffix='.db')
 from src import kernel
+from tests.server_harness import start_server
 mission=kernel.create_mission('Internal','E2E authority','Reconstructable transition','Stop on bypass','HTTP authority boundary holds')
 a=kernel.add_participant('Human A','node',principal_id='human:a',agent_id='muse:a')
 b_agent=kernel.add_participant('Human B agent node','node',principal_id='human:b',agent_id='chatgpt:b')
 b_manual=kernel.add_participant('Human B manual','node',principal_id='human:b',agent_id=None,kind='manual')
 for pid in [a,b_agent,b_manual]: kernel.grant_consent(pid,mission,scope='read write authorise')
 muse_token=kernel.issue_token(a)
-proc=subprocess.Popen([sys.executable,'-m','src.mcp_http_server'],env=dict(os.environ,PORT='18769',HOST='127.0.0.1'),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+proc,BASE=start_server()
 try:
-    for _ in range(50):
-        try: urllib.request.urlopen('http://127.0.0.1:18769/health',timeout=1); break
-        except Exception: time.sleep(.1)
     def rpc(token,name,args):
         body=json.dumps({'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':name,'arguments':args}}).encode()
-        req=urllib.request.Request('http://127.0.0.1:18769/mcp',data=body,headers={'Content-Type':'application/json','Authorization':'Bearer '+token})
+        req=urllib.request.Request(BASE+'/mcp',data=body,headers={'Content-Type':'application/json','Authorization':'Bearer '+token})
         try:
             with urllib.request.urlopen(req,timeout=5) as r: return r.status,json.load(r)
         except urllib.error.HTTPError as e: return e.code,json.load(e)

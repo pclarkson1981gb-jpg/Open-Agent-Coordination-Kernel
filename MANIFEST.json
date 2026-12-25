@@ -3,6 +3,10 @@
   "status": "research seed",
   "files": [
     {
+      "path": ".github/workflows/tests.yml",
+      "sha256": "5d0e97eb06f6c45a5b6caa38d9df17191b979d12cb2b5a18572a331e3107b627"
+    },
+    {
       "path": ".gitignore",
       "sha256": "bab05d01153371d91a6dc53d0df0b5deb092be80fd9f25c17466f530d4934993"
     },
@@ -123,20 +127,24 @@
       "sha256": "dd0b3c8bc65958108cb3ceb6e7a006ef00049ec919240b72ef69109828254d1f"
     },
     {
+      "path": "tests/server_harness.py",
+      "sha256": "29a20833a91910d3dc9edb98fbd8039025b033aa0fbd07ba645af842ebd9e6c5"
+    },
+    {
       "path": "tests/test_agent_transition.py",
       "sha256": "e34136c3d1599b71f1ccd132f006ea46ba154111f66017370a21b73b915b2b29"
     },
     {
       "path": "tests/test_authority_e2e_http.py",
-      "sha256": "85cb6eec25495193a89b0038b50a5fbe35e480fffc7d2e61817a422724b695ee"
+      "sha256": "784adefa5663346a0f516c19a08317c799fd5f4aebb813255cfd89b023824416"
     },
     {
       "path": "tests/test_authority_model.py",
-      "sha256": "fb909d4123bfff0155d18b18257690805576bb2ac34789b0a0649afdd24b37a5"
+      "sha256": "8f194055ff9783e5248aff26b32860af4a9c8bc3df0f0aef7a3eab34c9ecddc6"
     },
     {
       "path": "tests/test_mcp_http_endpoint.py",
-      "sha256": "5f0ac7e15c511873ab44700530b7966064d14c88d40aeb0e4db6510a39ba767a"
+      "sha256": "580e114b816e8b1bcaf4460a3f6cf1cf9227b2c82d7718db00de4a45527cc9f8"
     },
     {
       "path": "tests/test_prototype.py",
