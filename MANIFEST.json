@@ -51,6 +51,10 @@
       "sha256": "a92308374439fb0ba9c4d2f786b8925df302ad2888a4721a0e78214854530950"
     },
     {
+      "path": "docs/deployment-validation.md",
+      "sha256": "65c53489fc15f065cc213c61acd1a438deb863b4c1cf744c0fd526d0e6427e9d"
+    },
+    {
       "path": "docs/minimal-kernel-substrate.md",
       "sha256": "b93c45d4be67dd5708bd90e1abacb45a2b681f474cdf9fc634afacdf97e485f7"
     },
@@ -123,8 +127,12 @@
       "sha256": "9d2c03e8d6711ee84fdfe298ffe50a8cd1ad6f7d25bea89fd1b5e4588bec6de6"
     },
     {
+      "path": "src/manual_client.py",
+      "sha256": "01229cfa1702242e15a5264810e50401de118e09f943a511dbb182e6d3bc8d2f"
+    },
+    {
       "path": "src/mcp_http_server.py",
-      "sha256": "8bffb441e0e5b1e3b05de14fef79be1aed69fd5691af98168e31f58f8dfe840d"
+      "sha256": "cb88e4a83be0e97a600ebb6421e199c28cf3715abcb37d1aeb1baa6321a4100d"
     },
     {
       "path": "src/mcp_server.py",

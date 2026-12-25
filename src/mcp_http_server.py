@@ -10,7 +10,7 @@ Run locally:
 Prototype limits: bearer tokens only, no OAuth, no TLS termination, no rate
 limits. Put behind HTTPS and a real identity provider before public hosting.
 """
-import json, os
+import json, os, time, collections
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from src import kernel
 
@@ -109,6 +109,7 @@ def handle_rpc(actor, req, scopes=()):
     except Exception as e:
         return {'jsonrpc':'2.0','id':rid,'error':{'code':-32000,'message':str(e)}}
 
+RATE=collections.defaultdict(list)
 class H(BaseHTTPRequestHandler):
     def send_json(self, obj, code=200):
         b = json.dumps(obj).encode()
@@ -121,6 +122,9 @@ class H(BaseHTTPRequestHandler):
         if self.path != '/mcp':
             return self.send_json({'error':'not_found'},404)
         auth = self.headers.get('Authorization','')
+        now=time.time(); key=(self.client_address[0],auth[-8:]); RATE[key]=[t for t in RATE[key] if now-t<60]
+        if len(RATE[key])>=int(os.environ.get('RATE_LIMIT_PER_MINUTE','120')): return self.send_json({'error':'rate_limited'},429)
+        RATE[key].append(now)
         try:
             with kernel.DB_LOCK:
                 token_row = kernel.authenticate_token(auth[7:] if auth.startswith('Bearer ') else ''); actor=token_row['participant_id']; scopes=set((token_row['scope'] or '').split())
