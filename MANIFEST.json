@@ -163,6 +163,10 @@
       "sha256": "bd4513eaf99bce6d86c4910afc650857866fd7daae43f2063a5f05b510293ddc"
     },
     {
+      "path": "trial-001/operational-rehearsal-protocol.md",
+      "sha256": "ad0244f1d4b42cf73c81262f6e34410c165ac626cd09e73346248e7626685cf4"
+    },
+    {
       "path": "trial-001/operational-specification.md",
       "sha256": "d11028f741b57507d937c3bc502a97f1ef65d66d42a7092f107edbe024b15378"
     }
