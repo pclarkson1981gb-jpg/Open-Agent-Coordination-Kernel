@@ -1,6 +1,6 @@
 import sqlite3, uuid, json, datetime, os, hashlib, secrets
 DB=os.environ.get('MUSE_NETWORK_DB','muse_network.db')
-conn=sqlite3.connect(DB); conn.row_factory=sqlite3.Row
+conn=sqlite3.connect(DB,check_same_thread=False); conn.row_factory=sqlite3.Row
 conn.executescript('''
 create table if not exists participant(id text primary key,name text,role text);
 create table if not exists mission(id text primary key,beneficiary text,problem text,outcome text,stop_conditions text,success_criteria text,status text);

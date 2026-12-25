@@ -1,33 +1,150 @@
 {
-  ".gitignore": "bab05d01153371d91a6dc53d0df0b5deb092be80fd9f25c17466f530d4934993",
-  "CONTRIBUTING.md": "7724258e8193179cc35eb4e8288c1d45a748564bd7e3d62de63dadc57d8840ea",
-  "README.md": "92946c045171f564c51a899d779b3ae6171648a2c9c668ddea515046765e90d9",
-  "SECURITY.md": "75658599ebe077ada30282b8b056af71d6f8931e204be4290609afda43bb80cf",
-  "constitution/balance-model.md": "bf7a738366449bc4faadd0fe0f58116727a871e90548f71f24dbcad433ec817c",
-  "constitution/constitutional-kernel.md": "90107c49f534e4a6726707434eda76c9eee8d1a79f65c30f24c7ad905e285106",
-  "docs/agent-plugin-routes.md": "0cb88de8c2731d8e1def7f9fb361949d01a095c3a5ccae7fd0c3d9f625d68f98",
-  "docs/code-traceability.md": "cf9966acda56d275ff9e165236959c83a482a9a07751a39894ad0292b86f9123",
-  "docs/communication-organisation-map.md": "a92308374439fb0ba9c4d2f786b8925df302ad2888a4721a0e78214854530950",
-  "docs/minimal-kernel-substrate.md": "b93c45d4be67dd5708bd90e1abacb45a2b681f474cdf9fc634afacdf97e485f7",
-  "docs/platform-layer-map.md": "04845a4e1d6bcf78b6a0d1a101f35346081c722ef52b142b55604cbd28efd8db",
-  "docs/universal-agent-adapter.md": "1f605226eed7652779f75cfb988b5bd3412d6dd88756a16c7aab32bc4650c42c",
-  "protocol/communication-protocol.md": "28bbee0368703c74f01f123e57927b71c07baf85f5ea5f4af3fa9249188c6939",
-  "protocol/organisation-roles-succession.md": "45ba9641f8a8d48a9b917b9626bca6048d11df6e4738d7da002781a49ecc9440",
-  "research/dynamic-imbalance-hypothesis.md": "9ba6d493cfb1fd3155385f97a4660e19d361d40bccf72efe0bdd8844ba6502d6",
-  "research/enforceability-audit.md": "a489fd08aead055a37d2f28080e3418d8e586da012bbf4f76bc8ccf1a2517eb4",
-  "research/funnel-growth-model.md": "502698ea10d9a4693327123ee7b08df3a42494a242e1031b854ca62642cb19c3",
-  "research/github-landscape.md": "e78bfb48e5b8ea9c334ee459b152318a682ca5265871b530b2d5f92392730f46",
-  "research/input-output-architecture.md": "1179771c677a903b89111a1dcc813d5b0262651ad35f937e702fa0e8a08a1c51",
-  "research/scalability-intermittent-capacity.md": "d475ac70d6f2445cd54a966d0a83d75759fe2ad5577dec1c051f36d05a265c01",
-  "research/transparency-architecture.md": "867508657ab8dfc41a2cb1b94eea2bd7fe550ff3db4b0622d81c31827e32d15c",
-  "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "src/api_server.py": "8815f853d4381ff0804d26836e2fde149f858403e17330502b1b76c6eb8434b8",
-  "src/kernel.py": "d3f7512d51e00896731e960b1b8ef5344ee983e81a74da8c025028aed205d909",
-  "src/mcp_server.py": "00511d41e356dc4d05cb498d7978b9a95b69e2cac4b66b4c9fc7516c714a557f",
-  "tests/rehearsal_missing_coordinator.py": "c5968206d6580ad4708474deb3ff29837745895aef98e49bda89520f573ec680",
-  "tests/test_prototype.py": "e5e633d29c36a043b7dbaf086285ac7572d8221722f21791493343b22b75a382",
-  "trial-001/01-mission-brief.md": "d28d1fa70801de4afd4b9178c990085da1abcbb24aa33ce7574d89c2963ec5dd",
-  "trial-001/02-working-board.md": "0067d87721af871a00351853758cad9e3a438cc2ba722d91ce131ab8a0d28ad9",
-  "trial-001/03-outcome-report.md": "bd4513eaf99bce6d86c4910afc650857866fd7daae43f2063a5f05b510293ddc",
-  "trial-001/operational-specification.md": "d11028f741b57507d937c3bc502a97f1ef65d66d42a7092f107edbe024b15378"
+  "name": "Open Agent Coordination Kernel",
+  "status": "research seed",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "bab05d01153371d91a6dc53d0df0b5deb092be80fd9f25c17466f530d4934993"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "35d3dbba4df7b38a3b85b5628d3d9f509c0278ce0fe0ce5c2ce0f221b80566e6"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "LICENSE-DOCS.md",
+      "sha256": "d95e8b7b65217dbd82b703baf19fe15aa6f7c6d4d7d9095660db58633385f492"
+    },
+    {
+      "path": "README.md",
+      "sha256": "0b7738283bbe5dc972c9127fda46177507515cfd811ff70d7482db9aba1f61cc"
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "75658599ebe077ada30282b8b056af71d6f8931e204be4290609afda43bb80cf"
+    },
+    {
+      "path": "constitution/balance-model.md",
+      "sha256": "bf7a738366449bc4faadd0fe0f58116727a871e90548f71f24dbcad433ec817c"
+    },
+    {
+      "path": "constitution/constitutional-kernel.md",
+      "sha256": "90107c49f534e4a6726707434eda76c9eee8d1a79f65c30f24c7ad905e285106"
+    },
+    {
+      "path": "docs/agent-plugin-routes.md",
+      "sha256": "0cb88de8c2731d8e1def7f9fb361949d01a095c3a5ccae7fd0c3d9f625d68f98"
+    },
+    {
+      "path": "docs/code-traceability.md",
+      "sha256": "cf9966acda56d275ff9e165236959c83a482a9a07751a39894ad0292b86f9123"
+    },
+    {
+      "path": "docs/communication-organisation-map.md",
+      "sha256": "a92308374439fb0ba9c4d2f786b8925df302ad2888a4721a0e78214854530950"
+    },
+    {
+      "path": "docs/minimal-kernel-substrate.md",
+      "sha256": "b93c45d4be67dd5708bd90e1abacb45a2b681f474cdf9fc634afacdf97e485f7"
+    },
+    {
+      "path": "docs/platform-layer-map.md",
+      "sha256": "04845a4e1d6bcf78b6a0d1a101f35346081c722ef52b142b55604cbd28efd8db"
+    },
+    {
+      "path": "docs/shared-kernel-mcp-endpoint.md",
+      "sha256": "cb6817c5fbeab76451365a2f6a6d7ca43a76e677a49b5ba70d1c6906d8978ddf"
+    },
+    {
+      "path": "docs/universal-agent-adapter.md",
+      "sha256": "1f605226eed7652779f75cfb988b5bd3412d6dd88756a16c7aab32bc4650c42c"
+    },
+    {
+      "path": "protocol/communication-protocol.md",
+      "sha256": "28bbee0368703c74f01f123e57927b71c07baf85f5ea5f4af3fa9249188c6939"
+    },
+    {
+      "path": "protocol/organisation-roles-succession.md",
+      "sha256": "45ba9641f8a8d48a9b917b9626bca6048d11df6e4738d7da002781a49ecc9440"
+    },
+    {
+      "path": "research/dynamic-imbalance-hypothesis.md",
+      "sha256": "9ba6d493cfb1fd3155385f97a4660e19d361d40bccf72efe0bdd8844ba6502d6"
+    },
+    {
+      "path": "research/enforceability-audit.md",
+      "sha256": "a489fd08aead055a37d2f28080e3418d8e586da012bbf4f76bc8ccf1a2517eb4"
+    },
+    {
+      "path": "research/funnel-growth-model.md",
+      "sha256": "502698ea10d9a4693327123ee7b08df3a42494a242e1031b854ca62642cb19c3"
+    },
+    {
+      "path": "research/github-landscape.md",
+      "sha256": "e78bfb48e5b8ea9c334ee459b152318a682ca5265871b530b2d5f92392730f46"
+    },
+    {
+      "path": "research/input-output-architecture.md",
+      "sha256": "1179771c677a903b89111a1dcc813d5b0262651ad35f937e702fa0e8a08a1c51"
+    },
+    {
+      "path": "research/scalability-intermittent-capacity.md",
+      "sha256": "d475ac70d6f2445cd54a966d0a83d75759fe2ad5577dec1c051f36d05a265c01"
+    },
+    {
+      "path": "research/transparency-architecture.md",
+      "sha256": "867508657ab8dfc41a2cb1b94eea2bd7fe550ff3db4b0622d81c31827e32d15c"
+    },
+    {
+      "path": "src/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "src/api_server.py",
+      "sha256": "8815f853d4381ff0804d26836e2fde149f858403e17330502b1b76c6eb8434b8"
+    },
+    {
+      "path": "src/kernel.py",
+      "sha256": "9454e40f4e7fd038f070487f66ceb02ef5c73b12841ddb65264c4c862b6628c5"
+    },
+    {
+      "path": "src/mcp_http_server.py",
+      "sha256": "93abfa5030f2fa5b5c8085d061f20c613af31342d3258c74bd7456e4aebb7d59"
+    },
+    {
+      "path": "src/mcp_server.py",
+      "sha256": "00511d41e356dc4d05cb498d7978b9a95b69e2cac4b66b4c9fc7516c714a557f"
+    },
+    {
+      "path": "tests/rehearsal_missing_coordinator.py",
+      "sha256": "c5968206d6580ad4708474deb3ff29837745895aef98e49bda89520f573ec680"
+    },
+    {
+      "path": "tests/test_mcp_http_endpoint.py",
+      "sha256": "b25a9bc463894be7dc9e77e0af0f221015fa04ed7ebf744d6884032947491611"
+    },
+    {
+      "path": "tests/test_prototype.py",
+      "sha256": "e5e633d29c36a043b7dbaf086285ac7572d8221722f21791493343b22b75a382"
+    },
+    {
+      "path": "trial-001/01-mission-brief.md",
+      "sha256": "d28d1fa70801de4afd4b9178c990085da1abcbb24aa33ce7574d89c2963ec5dd"
+    },
+    {
+      "path": "trial-001/02-working-board.md",
+      "sha256": "0067d87721af871a00351853758cad9e3a438cc2ba722d91ce131ab8a0d28ad9"
+    },
+    {
+      "path": "trial-001/03-outcome-report.md",
+      "sha256": "bd4513eaf99bce6d86c4910afc650857866fd7daae43f2063a5f05b510293ddc"
+    },
+    {
+      "path": "trial-001/operational-specification.md",
+      "sha256": "d11028f741b57507d937c3bc502a97f1ef65d66d42a7092f107edbe024b15378"
+    }
+  ]
 }

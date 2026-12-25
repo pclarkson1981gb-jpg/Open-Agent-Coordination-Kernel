@@ -18,8 +18,17 @@ This repository explores whether independent human–agent nodes can coordinate 
 
 ```bash
 python3 -m tests.test_prototype
+python3 -m tests.test_mcp_http_endpoint
 python3 -m tests.rehearsal_missing_coordinator
 ```
+
+Shared MCP endpoint prototype:
+
+```bash
+MUSE_NETWORK_DB=kernel.db PORT=8766 python3 -m src.mcp_http_server
+```
+
+See `docs/shared-kernel-mcp-endpoint.md`. Local prototype only; do not expose publicly without HTTPS, identity/OAuth, rate limits, backups, and security review.
 
 Prototype is local-only: no OAuth, HTTPS, rate limits, backups, UI, connector packaging, or security audit. Do not use for production or sensitive data.
 

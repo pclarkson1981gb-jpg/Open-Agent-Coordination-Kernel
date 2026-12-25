@@ -1,0 +1,110 @@
+"""Shared kernel MCP endpoint (research prototype).
+
+Remote MCP-style JSON-RPC over HTTP. Any MCP-capable agent client can connect
+as a participant node; vendor identity grants no authority. Bearer token maps
+to a participant, and kernel consent checks decide what that participant may do.
+
+Run locally:
+  MUSE_NETWORK_DB=kernel.db python3 -m src.mcp_http_server
+
+Prototype limits: bearer tokens only, no OAuth, no TLS termination, no rate
+limits. Put behind HTTPS and a real identity provider before public hosting.
+"""
+import json, os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from src import kernel
+
+TOOLS = {
+    'mission_state': {
+        'description': 'Read human-legible mission state for a consented participant.',
+        'inputSchema': {'type':'object','properties':{'mission_id':{'type':'string'}},'required':['mission_id']},
+        'call': lambda actor,a: kernel.mission_state(a['mission_id'], actor),
+    },
+    'thread_create': {
+        'description': 'Create a mission discussion thread.',
+        'inputSchema': {'type':'object','properties':{'mission_id':{'type':'string'},'title':{'type':'string'},'task_id':{'type':['string','null']}},'required':['mission_id','title']},
+        'call': lambda actor,a: {'thread_id': kernel.create_thread(a['mission_id'], actor, a['title'], a.get('task_id'))},
+    },
+    'message_send': {
+        'description': 'Send an attributed message to a mission thread.',
+        'inputSchema': {'type':'object','properties':{'mission_id':{'type':'string'},'thread_id':{'type':'string'},'content':{'type':'string'},'type':{'type':'string','default':'signal'},'urgency':{'type':'string','default':'digest'}},'required':['mission_id','thread_id','content']},
+        'call': lambda actor,a: {'message_id': kernel.send_message(a['mission_id'], a['thread_id'], actor, 'agent', actor, a.get('type','signal'), a['content'], a.get('urgency','digest'))},
+    },
+    'thread_read': {
+        'description': 'Read a mission thread and its messages.',
+        'inputSchema': {'type':'object','properties':{'thread_id':{'type':'string'}},'required':['thread_id']},
+        'call': lambda actor,a: kernel.read_thread(a['thread_id'], actor),
+    },
+    'contribution_record': {
+        'description': 'Record a function-labelled contribution with consequence.',
+        'inputSchema': {'type':'object','properties':{'mission_id':{'type':'string'},'function':{'type':'string'},'summary':{'type':'string'},'consequence':{'type':'string'}},'required':['mission_id','function','summary','consequence']},
+        'call': lambda actor,a: {'contribution_id': kernel.record_contribution(a['mission_id'], actor, a['function'], a['summary'], a['consequence'])},
+    },
+    'decision_propose': {
+        'description': 'Propose a decision; proposer cannot authorise it.',
+        'inputSchema': {'type':'object','properties':{'mission_id':{'type':'string'},'decision':{'type':'string'},'rationale':{'type':'string'},'dissent':{'type':'string'}},'required':['mission_id','decision','rationale']},
+        'call': lambda actor,a: {'decision_id': kernel.propose_decision(a['mission_id'], actor, a['decision'], a['rationale'], a.get('dissent',''))},
+    },
+    'decision_challenge': {
+        'description': 'Preserve dissent by challenging a proposed decision.',
+        'inputSchema': {'type':'object','properties':{'decision_id':{'type':'string'},'challenge':{'type':'string'}},'required':['decision_id','challenge']},
+        'call': lambda actor,a: {'decision_id': kernel.challenge_decision(a['decision_id'], actor, a['challenge'])},
+    },
+    'evidence_record': {
+        'description': 'Record an evidence claim with source reference and status.',
+        'inputSchema': {'type':'object','properties':{'mission_id':{'type':'string'},'claim':{'type':'string'},'source_ref':{'type':['string','null']},'status':{'type':'string','default':'unchecked'}},'required':['mission_id','claim']},
+        'call': lambda actor,a: {'evidence_id': kernel.record_evidence(a['mission_id'], actor, a['claim'], a.get('source_ref'), a.get('status','unchecked'))},
+    },
+}
+
+def handle_rpc(actor, req):
+    method, rid = req.get('method'), req.get('id')
+    try:
+        if method == 'initialize':
+            result = {'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'open-agent-coordination-kernel','version':'0.2'}}
+        elif method == 'notifications/initialized':
+            return None
+        elif method == 'ping':
+            result = {}
+        elif method == 'tools/list':
+            result = {'tools':[{'name':k,'description':v['description'],'inputSchema':v['inputSchema']} for k,v in TOOLS.items()]}
+        elif method == 'tools/call':
+            p = req['params']; out = TOOLS[p['name']]['call'](actor, p.get('arguments',{}))
+            result = {'content':[{'type':'text','text':json.dumps(out)}], 'structuredContent': out}
+        else:
+            raise ValueError('unknown_method')
+        return {'jsonrpc':'2.0','id':rid,'result':result}
+    except Exception as e:
+        return {'jsonrpc':'2.0','id':rid,'error':{'code':-32000,'message':str(e)}}
+
+class H(BaseHTTPRequestHandler):
+    def send_json(self, obj, code=200):
+        b = json.dumps(obj).encode()
+        self.send_response(code); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_GET(self):
+        if self.path in ('/health','/'):
+            return self.send_json({'ok':True,'service':'open-agent-coordination-kernel','mcp_endpoint':'/mcp','auth':'Bearer participant token'})
+        self.send_json({'error':'not_found'},404)
+    def do_POST(self):
+        if self.path != '/mcp':
+            return self.send_json({'error':'not_found'},404)
+        auth = self.headers.get('Authorization','')
+        try:
+            actor = kernel.authenticate(auth[7:] if auth.startswith('Bearer ') else '')
+        except Exception as e:
+            return self.send_json({'jsonrpc':'2.0','id':None,'error':{'code':-32001,'message':str(e)}},401)
+        try:
+            req = json.loads(self.rfile.read(int(self.headers.get('Content-Length',0))) or b'{}')
+        except Exception:
+            return self.send_json({'jsonrpc':'2.0','id':None,'error':{'code':-32700,'message':'parse_error'}},400)
+        resp = handle_rpc(actor, req)
+        if resp is None:
+            self.send_response(202); self.end_headers(); return
+        self.send_json(resp)
+    def log_message(self, *args):
+        pass
+
+if __name__ == '__main__':
+    host = os.environ.get('HOST','127.0.0.1'); port = int(os.environ.get('PORT','8766'))
+    print(f'Open Agent Coordination Kernel MCP endpoint on http://{host}:{port}/mcp')
+    ThreadingHTTPServer((host,port), H).serve_forever()
