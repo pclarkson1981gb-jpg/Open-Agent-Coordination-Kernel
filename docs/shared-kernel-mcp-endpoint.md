@@ -60,3 +60,7 @@ Human principal is durable identity. Participant/node, consent history, contribu
 Consequential authorisation requires `mission:authorise` token scope, consent `authorise` capability, manual human node (`agent_id=None`), and authoriser principal distinct from proposer principal. This proves separation inside prototype identity records, not cryptographic proof of a real human; hosted version needs strong human authentication/passkeys/OAuth and audit.
 
 Test: `python3 -m tests.test_agent_transition`.
+
+Initial agent attachment is recorded at participant creation. Decision authorisation is a controlled `proposed -> approved` transition; repeated authorisation is rejected. End-to-end HTTP authority test: `python3 -m tests.test_authority_e2e_http`.
+
+Distinctions preserved: human principal (durable identity), participant node (mission participation unit), agent attachment (replaceable delegate + credential binding), authenticated human approval (hosted-system requirement; prototype manual-node check is not yet strong human proof).

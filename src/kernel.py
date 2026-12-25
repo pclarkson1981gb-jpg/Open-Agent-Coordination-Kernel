@@ -44,7 +44,7 @@ def require_consent(pid,mid,external=False,capability='write'):
 def add_participant(name,role,principal_id=None,agent_id=None,kind='human_agent_pair'):
     # Participant = node: a human-agent pairing. Human principal and agent are
     # separate identities; manual/no-agent nodes use agent_id=None.
-    i=uid(); conn.execute('insert into participant(id,name,role,principal_id,agent_id,kind) values(?,?,?,?,?,?)',(i,name,role,principal_id or i,agent_id,kind)); conn.commit(); return i
+    i=uid(); principal_id=principal_id or i; conn.execute('insert into participant(id,name,role,principal_id,agent_id,kind) values(?,?,?,?,?,?)',(i,name,role,principal_id,agent_id,kind)); conn.execute('insert into agent_attachment values(?,?,?,?,?,?,?)',(uid(),i,principal_id,agent_id,'active',datetime.datetime.now(datetime.timezone.utc).isoformat(),None)); conn.commit(); return i
 def create_mission(beneficiary,problem,outcome,stop,success):
     if not all([beneficiary,problem,outcome,stop,success]): raise ValueError('MISSION_FIELDS_REQUIRED')
     i=uid(); conn.execute('insert into mission values(?,?,?,?,?,?,?)',(i,beneficiary,problem,outcome,stop,success,'active')); conn.commit(); event(i,'system','mission.create',{}); return i
@@ -157,7 +157,10 @@ def challenge_decision(decision_id,actor,challenge):
     new_dissent=(d['dissent']+'\n' if d['dissent'] else '')+f"CHALLENGE by {actor}: {challenge}"
     conn.execute('update decision set dissent=? where id=?',(new_dissent,decision_id)); conn.commit(); event(d['mission_id'],actor,'decision.challenge',{'decision':decision_id}); return decision_id
 def record_decision(decision_id,authoriser):
-    d=conn.execute('select * from decision where id=?',(decision_id,)).fetchone(); require_consent(authoriser,d['mission_id'],capability='authorise')
+    d=conn.execute('select * from decision where id=?',(decision_id,)).fetchone()
+    if not d: raise ValueError('DECISION_NOT_FOUND')
+    if d['status']!='proposed': raise PermissionError('DECISION_NOT_PROPOSED')
+    require_consent(authoriser,d['mission_id'],capability='authorise')
     at=attribution(authoriser)
     if at['agent_id'] is not None: raise PermissionError('HUMAN_AUTHORISER_REQUIRED')
     proposer_principal=d['proposer_principal_id'] or attribution(d['authorised_by'])['principal_id']

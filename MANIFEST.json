@@ -20,7 +20,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "b76216ceb4d47203f1b1d45faf9275133a01bfa842f47d05e7e99ec15739f0e3"
+      "sha256": "ab9ef63a626ee3dafd73ea5dd55ec8bdd004165c2c619c70d2412498770dfb1b"
     },
     {
       "path": "SECURITY.md",
@@ -56,7 +56,7 @@
     },
     {
       "path": "docs/shared-kernel-mcp-endpoint.md",
-      "sha256": "ec9ab983bc7fb5d74ca10d2a665aa5621bb11ea418541edf5596fad66360d1b9"
+      "sha256": "a5c5067ca8b5649f6329a47f5666b4a700bec276016a957e56da9a3b9a055210"
     },
     {
       "path": "docs/universal-agent-adapter.md",
@@ -108,7 +108,7 @@
     },
     {
       "path": "src/kernel.py",
-      "sha256": "89d15a5392dff4f9a3e0c0a1e357826eae98c90e34fd04cfa7e5137b9938d320"
+      "sha256": "6920997d62f0415d3be67653cbb31e6b1705256ec9caaba5edbcad171fa4a015"
     },
     {
       "path": "src/mcp_http_server.py",
@@ -125,6 +125,10 @@
     {
       "path": "tests/test_agent_transition.py",
       "sha256": "e34136c3d1599b71f1ccd132f006ea46ba154111f66017370a21b73b915b2b29"
+    },
+    {
+      "path": "tests/test_authority_e2e_http.py",
+      "sha256": "85cb6eec25495193a89b0038b50a5fbe35e480fffc7d2e61817a422724b695ee"
     },
     {
       "path": "tests/test_authority_model.py",
