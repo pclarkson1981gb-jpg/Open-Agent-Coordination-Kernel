@@ -37,3 +37,16 @@ Observer receives records only and must reconstruct: goal, current owner, decisi
 - Participant willingness to return / preference vs ordinary tools
 - Observer reconstruction accuracy
 - Keep/change/cut/stop decision
+
+## Stage distinction
+- Operational rehearsal (this protocol): internal, no beneficiary contact; tests whether coordination mechanism works with real people under failure.
+- Trial 001: separate later stage; tests whether functioning system produces independently verified external value for a beneficiary. Rehearsal completion is not Trial 001 completion.
+
+## Format
+Two-phase: (1) single-session mechanics rehearsal with failure injections; (2) multi-day asynchronous continuation (3-7 days) testing continuity, disengagement, recovery, returning-participant legibility. If only one is possible, multi-day is stronger evidence but slower; single-session alone cannot prove continuity.
+
+## Ordinary-collaboration comparison
+Before: each participant records normal tools/method and expected time. After: would you rather have used normal tools? What was easier/harder? Would you return? Observer compares outcome quality, time, coordination overhead, and reconstruction against ordinary group chat/docs baseline where feasible.
+
+## Workaround log
+Record time, participant, trigger, workaround, duration, success/failure, information lost, and design implication. Successful workarounds still count as design evidence.
