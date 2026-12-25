@@ -44,3 +44,11 @@ Participant = node = human-agent pairing. Human principal and agent are separate
 - SQLite access serialised with a process lock for threaded HTTP prototype.
 - Request body capped at 64 KiB.
 - Tests cover cross-mission injection, private thread denial, token scope/expiry, concurrent posts, and revoked consent.
+
+## Capability scopes and attribution
+
+Scopes are capability-based: `mission:read` for state/thread reads, `mission:write` for posting/proposing/challenging/evidence. Legacy `mission` grants both for prototype compatibility. Mission consent remains an independent check.
+
+Message and contribution records preserve `principal_id`, `agent_id`, and `sender_type` (`manual` when `agent_id=None`, otherwise `agent`). The database lock is single-process prototype serialisation only, not multi-process/distributed concurrency.
+
+Authority test: `python3 -m tests.test_authority_model` covers five mixed nodes (Muse, ChatGPT, Claude, manual, local agent), attribution, read-only scope denial, expired token HTTP denial, oversized request denial, contribution attribution, self-authorisation denial, and dissent preservation.

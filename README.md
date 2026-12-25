@@ -19,6 +19,7 @@ This repository explores whether independent human–agent nodes can coordinate 
 ```bash
 python3 -m tests.test_prototype
 python3 -m tests.test_mcp_http_endpoint
+python3 -m tests.test_authority_model
 python3 -m tests.rehearsal_missing_coordinator
 ```
 

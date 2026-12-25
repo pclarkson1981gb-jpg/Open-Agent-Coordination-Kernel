@@ -23,6 +23,9 @@ _ensure_column('participant','principal_id','text')
 _ensure_column('participant','agent_id','text')
 _ensure_column('participant','kind','text')
 _ensure_column('api_token','expires_at','text')
+_ensure_column('contribution','principal_id','text')
+_ensure_column('contribution','agent_id','text')
+_ensure_column('contribution','sender_type','text')
 conn.commit()
 def uid(): return str(uuid.uuid4())
 def event(mid,actor,cmd,payload):
@@ -48,10 +51,14 @@ def create_task(mid,owner,title,expected):
 def claim_task(tid,pid):
     t=conn.execute('select * from task where id=?',(tid,)).fetchone(); require_consent(pid,t['mission_id'])
     conn.execute('update task set owner_id=?,status=? where id=?',(pid,'claimed',tid)); conn.commit(); return dict(conn.execute('select * from task where id=?',(tid,)).fetchone())
+def attribution(pid):
+    r=conn.execute('select principal_id,agent_id,kind from participant where id=?',(pid,)).fetchone()
+    if not r: return {'principal_id':pid,'agent_id':None,'sender_type':'manual'}
+    return {'principal_id':r['principal_id'] or pid,'agent_id':r['agent_id'],'sender_type':'agent' if r['agent_id'] else 'manual'}
 def record_contribution(mid,author,function,summary,consequence):
     require_consent(author,mid)
     if function not in ['need_cost','evidence','alternatives','integration','verification','other']: raise ValueError('BAD_FUNCTION')
-    i=uid(); conn.execute('insert into contribution values(?,?,?,?,?,?)',(i,mid,author,function,summary,consequence)); conn.commit(); event(mid,author,'contribution.record',{'id':i}); return i
+    i=uid(); at=attribution(author); conn.execute('insert into contribution(id,mission_id,author_id,function,summary,consequence,principal_id,agent_id,sender_type) values(?,?,?,?,?,?,?,?,?)',(i,mid,author,function,summary,consequence,at['principal_id'],at['agent_id'],at['sender_type'])); conn.commit(); event(mid,author,'contribution.record',{'id':i}); return i
 def propose_decision(mid,author,decision,rationale,dissent=''):
     require_consent(author,mid); i=uid(); conn.execute('insert into decision values(?,?,?,?,?,?,?)',(i,mid,decision,rationale,dissent,author,'proposed')); conn.commit(); return i
 def record_evidence(mid,author,claim,source,status='unchecked'):
@@ -69,7 +76,7 @@ def export_mission(mid):
 
 
 def _hash(x): return hashlib.sha256(x.encode()).hexdigest()
-def issue_token(pid,scope='mission',ttl_seconds=3600):
+def issue_token(pid,scope='mission:read mission:write',ttl_seconds=3600):
     token='mn_'+secrets.token_urlsafe(32); now=datetime.datetime.now(datetime.timezone.utc)
     expires=(now+datetime.timedelta(seconds=ttl_seconds)).isoformat() if ttl_seconds else None
     conn.execute('insert into api_token(id,participant_id,token_hash,scope,revoked,created_at,expires_at) values(?,?,?,?,0,?,?)',(uid(),pid,_hash(token),scope,now.isoformat(),expires)); conn.commit(); return token
@@ -78,7 +85,8 @@ def authenticate_token(token,required_scope=None):
     r=conn.execute('select * from api_token where token_hash=? and revoked=0',(_hash(token),)).fetchone()
     if not r: raise PermissionError('AUTH_INVALID')
     if r['expires_at'] and datetime.datetime.fromisoformat(r['expires_at'])<=datetime.datetime.now(datetime.timezone.utc): raise PermissionError('AUTH_EXPIRED')
-    if required_scope and required_scope not in (r['scope'] or '').split(): raise PermissionError('TOKEN_SCOPE_REQUIRED')
+    scopes=set((r['scope'] or '').split());
+    if required_scope and required_scope not in scopes and 'mission' not in scopes: raise PermissionError('TOKEN_SCOPE_REQUIRED')
     return dict(r)
 def authenticate(token,required_scope=None): return authenticate_token(token,required_scope)['participant_id']
 def revoke_token(token):
@@ -99,7 +107,7 @@ create table if not exists message(id text primary key,mission_id text,thread_id
 create table if not exists handoff(id text primary key,mission_id text,task_id text,from_owner text,to_owner text,reason text,state text,questions text,status text);
 create table if not exists acknowledgement(id text primary key,handoff_id text,participant_id text,status text,note text);
 create table if not exists assignment_history(id text primary key,task_id text,from_owner text,to_owner text,reason text,created_at text);
-'''); _ensure_column('thread','creator_id','text'); conn.commit()
+'''); _ensure_column('thread','creator_id','text'); _ensure_column('message','agent_id','text'); conn.commit()
 def create_thread(mid,actor,title,task_id=None,visibility='mission'):
     require_consent(actor,mid)
     if visibility not in ('mission','private'): raise ValueError('BAD_VISIBILITY')
@@ -117,7 +125,7 @@ def _thread_for_actor(thread_id,actor,mid=None):
     return th
 def send_message(mid,thread_id,sender,sender_type,principal,typ,content,urgency='digest',visibility='mission'):
     th=_thread_for_actor(thread_id,sender,mid)
-    i=uid(); conn.execute('insert into message values(?,?,?,?,?,?,?,?,?,?,?)',(i,mid,thread_id,sender,sender_type,principal,typ,content,urgency,th['visibility'],datetime.datetime.now(datetime.timezone.utc).isoformat())); conn.commit(); event(mid,sender,'message.send',{'id':i,'thread':thread_id}); return i
+    i=uid(); at=attribution(sender); conn.execute('insert into message(id,mission_id,thread_id,sender_id,sender_type,principal_id,type,content,urgency,visibility,created_at,agent_id) values(?,?,?,?,?,?,?,?,?,?,?,?)',(i,mid,thread_id,sender,at['sender_type'],at['principal_id'],typ,content,urgency,th['visibility'],datetime.datetime.now(datetime.timezone.utc).isoformat(),at['agent_id'])); conn.commit(); event(mid,sender,'message.send',{'id':i,'thread':thread_id}); return i
 def read_thread(thread_id,actor):
     th=_thread_for_actor(thread_id,actor)
     return {'thread':dict(th),'messages':[dict(r) for r in conn.execute('select * from message where thread_id=? and mission_id=? order by created_at',(thread_id,th['mission_id']))]}
