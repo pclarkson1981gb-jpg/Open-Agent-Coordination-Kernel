@@ -71,6 +71,18 @@ TOOLS = {
     },
 }
 
+TOOLS.update({
+ 'thread_list':{'scope':'mission:read','description':'List visible mission threads.','inputSchema':{'type':'object','properties':{'mission_id':{'type':'string'}},'required':['mission_id']},'call':lambda actor,a:{'threads':kernel.list_threads(a['mission_id'],actor)}},
+ 'consent_narrow':{'scope':'mission:write','description':'Narrow own consent; cannot widen.','inputSchema':{'type':'object','properties':{'mission_id':{'type':'string'},'scope':{'type':'string'}},'required':['mission_id','scope']},'call':lambda actor,a:{'consent_id':kernel.narrow_consent(actor,a['mission_id'],a['scope'])}},
+ 'consent_revoke':{'scope':'mission:write','description':'Withdraw own consent.','inputSchema':{'type':'object','properties':{'mission_id':{'type':'string'}},'required':['mission_id']},'call':lambda actor,a:(kernel.revoke_consent(actor,a['mission_id']),{'revoked':True})[1]},
+ 'task_create':{'scope':'mission:write','description':'Create task owned by actor.','inputSchema':{'type':'object','properties':{'mission_id':{'type':'string'},'title':{'type':'string'},'expected_output':{'type':'string'}},'required':['mission_id','title','expected_output']},'call':lambda actor,a:{'task_id':kernel.create_task(a['mission_id'],actor,a['title'],a['expected_output'])}},
+ 'handoff_create':{'scope':'mission:write','description':'Offer handoff of own task, or coordinator/backup/operator for vanished owner.','inputSchema':{'type':'object','properties':{'task_id':{'type':'string'},'from_owner':{'type':'string'},'to_owner':{'type':'string'},'reason':{'type':'string'},'state':{'type':'string'}},'required':['task_id','from_owner','to_owner','reason','state']},'call':lambda actor,a:{'handoff_id':kernel.handoff_task(a['task_id'],a['from_owner'],a['to_owner'],a['reason'],a['state'],initiator=actor)}},
+ 'handoff_acknowledge':{'scope':'mission:write','description':'Accept/decline pending handoff.','inputSchema':{'type':'object','properties':{'handoff_id':{'type':'string'},'status':{'type':'string'}},'required':['handoff_id','status']},'call':lambda actor,a:{'acknowledgement_id':kernel.acknowledge_handoff(a['handoff_id'],actor,a['status'])}},
+ 'resource_record':{'scope':'mission:write','description':'Record time/overhead.','inputSchema':{'type':'object','properties':{'mission_id':{'type':'string'},'human_minutes':{'type':'integer'},'agent_minutes':{'type':'integer'},'coordination_minutes':{'type':'integer'}},'required':['mission_id','human_minutes']},'call':lambda actor,a:{'resource_id':kernel.record_resource(a['mission_id'],actor,a['human_minutes'],a.get('agent_minutes',0),a.get('coordination_minutes',0),'rehearsal')}},
+ 'own_export':{'scope':'mission:read','description':'Export mission records visible to actor plus own records.','inputSchema':{'type':'object','properties':{'mission_id':{'type':'string'}},'required':['mission_id']},'call':lambda actor,a:kernel.own_export(actor,a['mission_id'])},
+ 'observer_export':{'scope':'mission:read','description':'Read-only reconstruction export excluding private threads; requires read consent.','inputSchema':{'type':'object','properties':{'mission_id':{'type':'string'}},'required':['mission_id']},'call':lambda actor,a:(kernel.require_consent(actor,a['mission_id'],capability='read'),kernel.export_mission(a['mission_id']))[1]},
+})
+
 def _principal(actor):
     r=kernel.conn.execute('select principal_id from participant where id=?',(actor,)).fetchone()
     return r['principal_id'] if r and r['principal_id'] else actor

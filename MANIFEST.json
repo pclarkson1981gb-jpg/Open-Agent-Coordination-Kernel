@@ -24,7 +24,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ab9ef63a626ee3dafd73ea5dd55ec8bdd004165c2c619c70d2412498770dfb1b"
+      "sha256": "bf6109e31c915e685ed4e9919ea54a85d13a79fced6f189035e7d34f2702f92a"
     },
     {
       "path": "SECURITY.md",
@@ -60,11 +60,15 @@
     },
     {
       "path": "docs/shared-kernel-mcp-endpoint.md",
-      "sha256": "a5c5067ca8b5649f6329a47f5666b4a700bec276016a957e56da9a3b9a055210"
+      "sha256": "5b2cef37087bb651cdb8c6ce0f947f149e55cd1873f36c27f3d14ea6901d4d88"
     },
     {
       "path": "docs/universal-agent-adapter.md",
       "sha256": "1f605226eed7652779f75cfb988b5bd3412d6dd88756a16c7aab32bc4650c42c"
+    },
+    {
+      "path": "muse_network.db",
+      "sha256": "562225f73d585d2e26e46925283b8ac514b91f0e7c6f472210e7b17e42f74850"
     },
     {
       "path": "protocol/communication-protocol.md",
@@ -107,16 +111,20 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
+      "path": "src/admin.py",
+      "sha256": "d9ed37b15f5dbaa5b3253ef0b48b5a0d0a475535a75690b071fc10275c0bd137"
+    },
+    {
       "path": "src/api_server.py",
-      "sha256": "8815f853d4381ff0804d26836e2fde149f858403e17330502b1b76c6eb8434b8"
+      "sha256": "bd9cd346c2787f12ee114cd1d0e76bd60690c12c3f797d833e7f1c02ceb0a711"
     },
     {
       "path": "src/kernel.py",
-      "sha256": "6920997d62f0415d3be67653cbb31e6b1705256ec9caaba5edbcad171fa4a015"
+      "sha256": "91063acb7572d66dcc8d8b2766032e1e7aadf685090da7ce1571768968634979"
     },
     {
       "path": "src/mcp_http_server.py",
-      "sha256": "404bbc49ecbcdb71f7791f6e4cb343cc0082fd349c68be6ad4313183b2bf11ef"
+      "sha256": "de530fa583e5eda87061a8b2f6722f9658e4e5a642cafea5ff140ccf47b1d20f"
     },
     {
       "path": "src/mcp_server.py",
@@ -141,6 +149,10 @@
     {
       "path": "tests/test_authority_model.py",
       "sha256": "8f194055ff9783e5248aff26b32860af4a9c8bc3df0f0aef7a3eab34c9ecddc6"
+    },
+    {
+      "path": "tests/test_journey_blockers.py",
+      "sha256": "166e0d5c3a032f0167c9c947a9cfa73179d3bd9b0ca63ed58e366e50ce91123e"
     },
     {
       "path": "tests/test_mcp_http_endpoint.py",

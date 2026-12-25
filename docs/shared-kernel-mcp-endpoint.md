@@ -64,3 +64,5 @@ Test: `python3 -m tests.test_agent_transition`.
 Initial agent attachment is recorded at participant creation. Decision authorisation is a controlled `proposed -> approved` transition; repeated authorisation is rejected. End-to-end HTTP authority test: `python3 -m tests.test_authority_e2e_http`.
 
 Distinctions preserved: human principal (durable identity), participant node (mission participation unit), agent attachment (replaceable delegate + credential binding), authenticated human approval (hosted-system requirement; prototype manual-node check is not yet strong human proof).
+
+Journey tools: thread_list, consent_narrow, consent_revoke, task_create, handoff_create, handoff_acknowledge, resource_record, own_export, observer_export. Setup/tokens/agent revocation via operator-only `python3 -m src.admin`. REST api_server disabled unless ALLOW_UNSAFE_REST=1; do not deploy it. Token TTL for multi-day rehearsal set explicitly by admin (default admin 7 days).

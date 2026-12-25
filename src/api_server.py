@@ -32,4 +32,7 @@ class H(BaseHTTPRequestHandler):
             out=kernel.idempotent(actor,self.path,key,data,routes[self.path])
             self.send_json(out,201)
         except Exception as e: self.send_json({'error':str(e)},400)
-if __name__=='__main__': HTTPServer(('127.0.0.1',8765),H).serve_forever()
+if __name__=='__main__':
+    import os,sys
+    if os.environ.get('ALLOW_UNSAFE_REST')!='1': sys.exit('REST server disabled: unsafe for deployment; use MCP endpoint + admin script')
+    HTTPServer(('127.0.0.1',8765),H).serve_forever()

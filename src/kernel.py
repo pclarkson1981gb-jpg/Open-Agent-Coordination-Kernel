@@ -49,7 +49,11 @@ def create_mission(beneficiary,problem,outcome,stop,success):
     if not all([beneficiary,problem,outcome,stop,success]): raise ValueError('MISSION_FIELDS_REQUIRED')
     i=uid(); conn.execute('insert into mission values(?,?,?,?,?,?,?)',(i,beneficiary,problem,outcome,stop,success,'active')); conn.commit(); event(i,'system','mission.create',{}); return i
 def grant_consent(pid,mid,scope='read write',external=False):
-    i=uid(); conn.execute('insert into consent values(?,?,?,?,?,0)',(i,pid,mid,scope,1 if external else 0)); conn.commit(); return i
+    conn.execute('update consent set revoked=1 where participant_id=? and mission_id=?',(pid,mid)); i=uid(); conn.execute('insert into consent values(?,?,?,?,?,0)',(i,pid,mid,scope,1 if external else 0)); conn.commit(); event(mid,pid,'consent.grant',{'scope':scope}); return i
+def narrow_consent(pid,mid,scope):
+    cur=require_consent(pid,mid,capability=None); old=set((cur['scope'] or '').split()); new=set(scope.split())
+    if not new<=old: raise PermissionError('CONSENT_CANNOT_WIDEN')
+    return grant_consent(pid,mid,' '.join(sorted(new)),bool(cur['external_allowed']))
 def revoke_consent(pid,mid):
     conn.execute('update consent set revoked=1 where participant_id=? and mission_id=?',(pid,mid)); conn.commit(); event(mid,pid,'consent.revoke',{})
 def create_task(mid,owner,title,expected):
@@ -66,19 +70,35 @@ def record_contribution(mid,author,function,summary,consequence):
     if function not in ['need_cost','evidence','alternatives','integration','verification','other']: raise ValueError('BAD_FUNCTION')
     i=uid(); at=attribution(author); conn.execute('insert into contribution(id,mission_id,author_id,function,summary,consequence,principal_id,agent_id,sender_type) values(?,?,?,?,?,?,?,?,?)',(i,mid,author,function,summary,consequence,at['principal_id'],at['agent_id'],at['sender_type'])); conn.commit(); event(mid,author,'contribution.record',{'id':i}); return i
 def propose_decision(mid,author,decision,rationale,dissent=''):
-    require_consent(author,mid); i=uid(); conn.execute('insert into decision(id,mission_id,decision,rationale,dissent,authorised_by,status,proposer_principal_id) values(?,?,?,?,?,?,?,?)',(i,mid,decision,rationale,dissent,author,'proposed',attribution(author)['principal_id'])); conn.commit(); return i
+    require_consent(author,mid); i=uid(); conn.execute('insert into decision(id,mission_id,decision,rationale,dissent,authorised_by,status,proposer_principal_id) values(?,?,?,?,?,?,?,?)',(i,mid,decision,rationale,dissent,None,'proposed',attribution(author)['principal_id'])); conn.commit(); event(mid,author,'decision.propose',{'id':i}); return i
 def record_evidence(mid,author,claim,source,status='unchecked'):
-    require_consent(author,mid); i=uid(); conn.execute('insert into evidence values(?,?,?,?,?,?)',(i,mid,claim,source,status,author)); conn.commit(); return i
+    require_consent(author,mid); i=uid(); conn.execute('insert into evidence values(?,?,?,?,?,?)',(i,mid,claim,source,status,None if status=='unchecked' else author)); conn.commit(); event(mid,author,'evidence.record',{'id':i}); return i
 def record_resource(mid,pid,human,muse,coord,activity):
-    require_consent(pid,mid); i=uid(); conn.execute('insert into resource_record values(?,?,?,?,?,?,?)',(i,mid,pid,human,muse,coord,activity)); conn.commit(); return i
-def export_mission(mid):
+    require_consent(pid,mid); i=uid(); conn.execute('insert into resource_record values(?,?,?,?,?,?,?)',(i,mid,pid,human,muse,coord,activity)); conn.commit(); event(mid,pid,'resource.record',{'id':i}); return i
+def export_mission(mid,include_private=False):
     out={}
-    for t in ['mission','task','contribution','decision','resource_record','evidence','outcome','event']:
+    for t in ['mission','task','contribution','decision','resource_record','evidence','outcome','event','consent','thread','message','handoff']:
         q=f"select * from {t} where {'id' if t=='mission' else 'mission_id'}=?"
         out[t]=[dict(r) for r in conn.execute(q,(mid,))]
+    if not include_private:
+        private={t['id'] for t in out['thread'] if t['visibility']=='private'}
+        out['thread']=[t for t in out['thread'] if t['id'] not in private]
+        out['message']=[m for m in out['message'] if m['thread_id'] not in private]
+    pids={r['participant_id'] for r in out['consent']}
+    out['participant']=[dict(r) for r in conn.execute('select * from participant') if r['id'] in pids]
+    out['acknowledgement']=[dict(r) for r in conn.execute('select a.* from acknowledgement a join handoff h on a.handoff_id=h.id where h.mission_id=?',(mid,))]
+    out['agent_attachment']=[dict(r) for r in conn.execute('select * from agent_attachment') if r['participant_id'] in pids]
+    out['assignment_history']=[dict(r) for r in conn.execute('select ah.* from assignment_history ah join task t on ah.task_id=t.id where t.mission_id=?',(mid,))]
     total=sum(r['human_minutes'] for r in out['resource_record']); coord=sum(r['coordination_minutes'] for r in out['resource_record'])
     out['coordination_overhead_ratio']=(coord/total if total else None)
     return out
+def own_export(pid,mid):
+    require_consent(pid,mid,capability='read'); exp=export_mission(mid)
+    exp['own']={k:[r for r in v if isinstance(r,dict) and pid in (r.get('participant_id'),r.get('author_id'),r.get('sender_id'),r.get('owner_id'))] for k,v in exp.items() if isinstance(v,list)}
+    return exp
+def list_threads(mid,actor):
+    require_consent(actor,mid,capability='read')
+    return [dict(r) for r in conn.execute('select * from thread where mission_id=?',(mid,)) if r['visibility']=='mission' or r['creator_id']==actor]
 
 
 def _hash(x): return hashlib.sha256(x.encode()).hexdigest()
@@ -139,12 +159,20 @@ def send_message(mid,thread_id,sender,sender_type,principal,typ,content,urgency=
 def read_thread(thread_id,actor):
     th=_thread_for_actor(thread_id,actor)
     return {'thread':dict(th),'messages':[dict(r) for r in conn.execute('select * from message where thread_id=? and mission_id=? order by created_at',(thread_id,th['mission_id']))]}
-def handoff_task(task_id,from_owner,to_owner,reason,state,questions=''):
-    t=conn.execute('select * from task where id=?',(task_id,)).fetchone(); require_consent(from_owner,t['mission_id']); require_consent(to_owner,t['mission_id'])
-    i=uid(); conn.execute('insert into handoff values(?,?,?,?,?,?,?,?,?)',(i,t['mission_id'],task_id,from_owner,to_owner,reason,state,questions,'pending')); conn.commit(); return i
+def handoff_task(task_id,from_owner,to_owner,reason,state,questions='',initiator=None):
+    t=conn.execute('select * from task where id=?',(task_id,)).fetchone(); initiator=initiator or from_owner
+    if t['owner_id']!=from_owner: raise PermissionError('HANDOFF_OWNER_MISMATCH')
+    role=(conn.execute('select role from participant where id=?',(initiator,)).fetchone() or [None])[0]
+    if initiator!=from_owner and role not in ('coordinator','backup','operator','observer'): raise PermissionError('HANDOFF_INITIATOR_NOT_ALLOWED')
+    require_consent(initiator,t['mission_id']); require_consent(to_owner,t['mission_id'])
+    i=uid(); conn.execute('insert into handoff values(?,?,?,?,?,?,?,?,?)',(i,t['mission_id'],task_id,from_owner,to_owner,reason,state,questions,'pending')); conn.commit(); event(t['mission_id'],initiator,'handoff.create',{'handoff':i,'from':from_owner,'to':to_owner}); return i
 def acknowledge_handoff(hid,actor,status,note=''):
     h=conn.execute('select * from handoff where id=?',(hid,)).fetchone()
     if actor!=h['to_owner']: raise PermissionError('ONLY_RECEIVER_CAN_ACK')
+    if h['status']!='pending': raise PermissionError('HANDOFF_NOT_PENDING')
+    require_consent(actor,h['mission_id'])
+    t=conn.execute('select * from task where id=?',(h['task_id'],)).fetchone()
+    if t['owner_id']!=h['from_owner']: raise PermissionError('HANDOFF_OWNER_CHANGED')
     if status not in ['accepted','declined','clarification']: raise ValueError('BAD_ACK')
     i=uid(); conn.execute('insert into acknowledgement values(?,?,?,?,?)',(i,hid,actor,status,note))
     conn.execute('update handoff set status=? where id=?',(status,hid))
@@ -163,7 +191,7 @@ def record_decision(decision_id,authoriser):
     require_consent(authoriser,d['mission_id'],capability='authorise')
     at=attribution(authoriser)
     if at['agent_id'] is not None: raise PermissionError('HUMAN_AUTHORISER_REQUIRED')
-    proposer_principal=d['proposer_principal_id'] or attribution(d['authorised_by'])['principal_id']
+    proposer_principal=d['proposer_principal_id'] or (attribution(d['authorised_by'])['principal_id'] if d['authorised_by'] else None)
     if at['principal_id']==proposer_principal: raise PermissionError('PROPOSER_CANNOT_AUTHORISE_OWN_DECISION')
     conn.execute('update decision set status=?,authorised_by=?,authoriser_principal_id=? where id=?',('approved',authoriser,at['principal_id'],decision_id)); conn.commit(); event(d['mission_id'],authoriser,'decision.record',{'decision':decision_id,'principal_id':at['principal_id']}); return decision_id
 def replace_agent(pid,new_agent_id):
@@ -176,7 +204,12 @@ def replace_agent(pid,new_agent_id):
 def mission_state(mid,actor=None):
     if actor: require_consent(actor,mid,capability='read')
     exp=export_mission(mid); m=exp['mission'][0]
+    names={p['id']:p['name'] for p in exp['participant']}
+    active={r['participant_id'] for r in exp['consent'] if not r['revoked']}
+    for t in exp['task']: t['owner_name']=names.get(t['owner_id']); t['owner_withdrawn']=t['owner_id'] not in active
     return {
+      'next_action': next((t['title'] for t in exp['task'] if t['status'] in ('open','claimed','blocked')), None),
+      'authority_limits':'Agents propose; distinct manual human authorises; silence is not consent.',
       'goal':m['outcome'],'problem':m['problem'],'status':m['status'],
       'tasks':exp['task'],'decisions':exp['decision'],'evidence':exp['evidence'],
       'disputed':[d for d in exp['decision'] if d['dissent']],
