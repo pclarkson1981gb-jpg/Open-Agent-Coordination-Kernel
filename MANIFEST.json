@@ -169,6 +169,10 @@
     {
       "path": "trial-001/operational-specification.md",
       "sha256": "d11028f741b57507d937c3bc502a97f1ef65d66d42a7092f107edbe024b15378"
+    },
+    {
+      "path": "trial-001/participant-journey.md",
+      "sha256": "e9dddfd0d167d1b7a326168c9f397b21a49c19c669aa4b0910b0941267bda7d7"
     }
   ]
 }
