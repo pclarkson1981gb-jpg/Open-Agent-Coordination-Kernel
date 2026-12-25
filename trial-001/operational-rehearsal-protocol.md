@@ -63,3 +63,6 @@ Each participant brings their own existing assistant (Muse, ChatGPT, Claude, loc
 - Minimal human-readable mission-state view.
 - Observer read-only record access without unnecessary private data.
 - Participant journey mapped: invitation -> consent -> connection -> contribution -> disagreement -> handoff -> withdrawal/revocation -> reconstruction.
+
+## Deployment acceptance test
+Evidence required before invitation: isolated private hosting; HTTPS verified; credential issuance/expiry/revocation tested; backup+restore demonstrated; rate limits; each agent route tested independently end-to-end; mission view understandable; observer read-only authorised records only (no private human-assistant conversations); withdrawal/revocation tested. First deployment: one private mission, five humans, optional agents, one coordinator, one observer, one mission-state view, complete records. Test full participant journey before inviting five people.
