@@ -52,3 +52,14 @@ Before: each participant records normal tools/method and expected time. After: w
 Record time, participant, trigger, workaround, duration, success/failure, information lost, and design implication. Successful workarounds still count as design evidence.
 
 Comparison method: where feasible, same participants complete a comparable task with ordinary tools; record actual time, output quality, coordination effort. Estimates alone are weak evidence. Primary human outcome: voluntary return for phase two, trust in records, independent work without founder rescue.
+
+## Participant/agent model
+Each participant brings their own existing assistant (Muse, ChatGPT, Claude, local/custom) or participates manually. No dedicated network Muse is assigned; vendor identity grants no authority. A participant who already uses Muse connects that Muse as their delegate.
+
+## Pre-invitation deployment checklist
+- Private rehearsal hosting location decided; do not expose development server publicly.
+- HTTPS, credential issuance/revocation, expiry, backups, rate limits.
+- Each agent connection route tested (MCP/API/manual bridge).
+- Minimal human-readable mission-state view.
+- Observer read-only record access without unnecessary private data.
+- Participant journey mapped: invitation -> consent -> connection -> contribution -> disagreement -> handoff -> withdrawal/revocation -> reconstruction.
