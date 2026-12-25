@@ -28,7 +28,7 @@ TOOLS = {
     'message_send': {
         'description': 'Send an attributed message to a mission thread.',
         'inputSchema': {'type':'object','properties':{'mission_id':{'type':'string'},'thread_id':{'type':'string'},'content':{'type':'string'},'type':{'type':'string','default':'signal'},'urgency':{'type':'string','default':'digest'}},'required':['mission_id','thread_id','content']},
-        'call': lambda actor,a: {'message_id': kernel.send_message(a['mission_id'], a['thread_id'], actor, 'agent', actor, a.get('type','signal'), a['content'], a.get('urgency','digest'))},
+        'call': lambda actor,a: {'message_id': kernel.send_message(a['mission_id'], a['thread_id'], actor, 'agent', _principal(actor), a.get('type','signal'), a['content'], a.get('urgency','digest'))},
     },
     'thread_read': {
         'description': 'Read a mission thread and its messages.',
@@ -56,6 +56,10 @@ TOOLS = {
         'call': lambda actor,a: {'evidence_id': kernel.record_evidence(a['mission_id'], actor, a['claim'], a.get('source_ref'), a.get('status','unchecked'))},
     },
 }
+
+def _principal(actor):
+    r=kernel.conn.execute('select principal_id from participant where id=?',(actor,)).fetchone()
+    return r['principal_id'] if r and r['principal_id'] else actor
 
 def handle_rpc(actor, req):
     method, rid = req.get('method'), req.get('id')
@@ -90,14 +94,18 @@ class H(BaseHTTPRequestHandler):
             return self.send_json({'error':'not_found'},404)
         auth = self.headers.get('Authorization','')
         try:
-            actor = kernel.authenticate(auth[7:] if auth.startswith('Bearer ') else '')
+            with kernel.DB_LOCK:
+                actor = kernel.authenticate(auth[7:] if auth.startswith('Bearer ') else '', required_scope='mission')
         except Exception as e:
             return self.send_json({'jsonrpc':'2.0','id':None,'error':{'code':-32001,'message':str(e)}},401)
         try:
-            req = json.loads(self.rfile.read(int(self.headers.get('Content-Length',0))) or b'{}')
+            length=int(self.headers.get('Content-Length',0))
+            if length>65536: return self.send_json({'jsonrpc':'2.0','id':None,'error':{'code':-32002,'message':'request_too_large'}},413)
+            req = json.loads(self.rfile.read(length) or b'{}')
         except Exception:
             return self.send_json({'jsonrpc':'2.0','id':None,'error':{'code':-32700,'message':'parse_error'}},400)
-        resp = handle_rpc(actor, req)
+        with kernel.DB_LOCK:
+            resp = handle_rpc(actor, req)
         if resp is None:
             self.send_response(202); self.end_headers(); return
         self.send_json(resp)

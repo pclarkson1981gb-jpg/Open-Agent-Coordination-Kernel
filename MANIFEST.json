@@ -56,7 +56,7 @@
     },
     {
       "path": "docs/shared-kernel-mcp-endpoint.md",
-      "sha256": "cb6817c5fbeab76451365a2f6a6d7ca43a76e677a49b5ba70d1c6906d8978ddf"
+      "sha256": "1e97860f5f6d88f1bad271571b8bb6493b540152fd19540344d178c1241e4c17"
     },
     {
       "path": "docs/universal-agent-adapter.md",
@@ -108,11 +108,11 @@
     },
     {
       "path": "src/kernel.py",
-      "sha256": "9454e40f4e7fd038f070487f66ceb02ef5c73b12841ddb65264c4c862b6628c5"
+      "sha256": "4b2dbbfceb127de66df5fa4f12806cb19c5c619aa53a16ab00a399e4de148af6"
     },
     {
       "path": "src/mcp_http_server.py",
-      "sha256": "93abfa5030f2fa5b5c8085d061f20c613af31342d3258c74bd7456e4aebb7d59"
+      "sha256": "01913a1cb634f1a6abbbdb32da688016e240c66124b6b8a1731936804f7eb695"
     },
     {
       "path": "src/mcp_server.py",
@@ -124,7 +124,7 @@
     },
     {
       "path": "tests/test_mcp_http_endpoint.py",
-      "sha256": "b25a9bc463894be7dc9e77e0af0f221015fa04ed7ebf744d6884032947491611"
+      "sha256": "5f0ac7e15c511873ab44700530b7966064d14c88d40aeb0e4db6510a39ba767a"
     },
     {
       "path": "tests/test_prototype.py",

@@ -30,6 +30,30 @@ try:
     rpc(chatgpt,'tools/call',{'name':'message_send','arguments':{'mission_id':mission,'thread_id':thread,'content':'ChatGPT: agreed, with falsification criteria.'}})
     read = rpc(chatgpt,'tools/call',{'name':'thread_read','arguments':{'thread_id':thread}})['result']['structuredContent']
     assert [m['content'] for m in read['messages']] == ['Muse: rehearsal before substrate.','ChatGPT: agreed, with falsification criteria.'], read
+    # Cross-mission thread injection is denied.
+    other = kernel.create_mission('Other','Isolation','No leak','Stop','Denied')
+    kernel.grant_consent(muse, other)
+    other_thread = rpc(muse,'tools/call',{'name':'thread_create','arguments':{'mission_id':other,'title':'Other mission'}})['result']['structuredContent']['thread_id']
+    cross = rpc(chatgpt,'tools/call',{'name':'message_send','arguments':{'mission_id':mission,'thread_id':other_thread,'content':'cross-mission injection'}})
+    assert 'THREAD_MISSION_MISMATCH' in cross['error']['message'], cross
+    # Private thread visibility is enforced.
+    private_thread = kernel.create_thread(mission, muse, 'Private', visibility='private')
+    private_read = rpc(chatgpt,'tools/call',{'name':'thread_read','arguments':{'thread_id':private_thread}})
+    assert 'THREAD_PRIVATE' in private_read['error']['message'], private_read
+    # Token scope and expiry are enforced.
+    scoped = kernel.issue_token(muse, scope='read_only')
+    try:
+        kernel.authenticate(scoped, required_scope='mission'); raise AssertionError('scope not enforced')
+    except PermissionError as e: assert 'TOKEN_SCOPE_REQUIRED' in str(e)
+    expired = kernel.issue_token(muse, ttl_seconds=-1)
+    try:
+        kernel.authenticate(expired); raise AssertionError('expiry not enforced')
+    except PermissionError as e: assert 'AUTH_EXPIRED' in str(e)
+    # Concurrent posts do not corrupt SQLite state.
+    import concurrent.futures
+    def post(i): return rpc(muse,'tools/call',{'name':'message_send','arguments':{'mission_id':mission,'thread_id':thread,'content':f'concurrent {i}'}})
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        assert all('result' in r for r in ex.map(post, range(24)))
     # Revoked consent blocks further posting even with valid token.
     kernel.revoke_consent(chatgpt, mission)
     denied = rpc(chatgpt,'tools/call',{'name':'message_send','arguments':{'mission_id':mission,'thread_id':thread,'content':'should fail'}})

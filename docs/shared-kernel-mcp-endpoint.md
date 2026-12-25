@@ -31,3 +31,16 @@ python3 -m tests.test_mcp_http_endpoint
 7. Security review.
 
 Do not expose the prototype directly to the internet with bearer tokens over plain HTTP.
+
+## Identity model
+
+Participant = node = human-agent pairing. Human principal and agent are separate identities recorded on the participant (`principal_id`, `agent_id`, `kind`). Manual/no-agent participation uses `agent_id=None`. Consent belongs to the node for a mission; token scope/expiry authenticate a connection, but current consent is checked on protected operations.
+
+## Authorisation/isolation checks added after outside review
+
+- Thread-to-mission consistency enforced on message send/read.
+- Private thread visibility enforced; unknown visibility denied.
+- Token scope (`mission`) and expiry enforced.
+- SQLite access serialised with a process lock for threaded HTTP prototype.
+- Request body capped at 64 KiB.
+- Tests cover cross-mission injection, private thread denial, token scope/expiry, concurrent posts, and revoked consent.
