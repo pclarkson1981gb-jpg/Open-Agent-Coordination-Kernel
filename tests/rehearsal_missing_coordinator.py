@@ -3,7 +3,7 @@ os.environ['MUSE_NETWORK_DB']=tempfile.mktemp(suffix='.db')
 from src import kernel
 nodes=[kernel.add_participant(f'Node {i}','node') for i in range(1,6)]
 m=kernel.create_mission('Internal rehearsal','Coordinate decision without founder','Reconstructable decision','Stop if dissent lost','Survive coordinator absence')
-for n in nodes: kernel.grant_consent(n,m)
+for n in nodes: kernel.grant_consent(n,m,scope='read write authorise')
 coord,evidence,alt,verifier,backup=nodes
 t=kernel.create_task(m,coord,'Coordinate evidence review','Decision brief')
 th=kernel.create_thread(m,coord,'Evidence dispute',t)

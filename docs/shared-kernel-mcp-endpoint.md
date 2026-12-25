@@ -52,3 +52,11 @@ Scopes are capability-based: `mission:read` for state/thread reads, `mission:wri
 Message and contribution records preserve `principal_id`, `agent_id`, and `sender_type` (`manual` when `agent_id=None`, otherwise `agent`). The database lock is single-process prototype serialisation only, not multi-process/distributed concurrency.
 
 Authority test: `python3 -m tests.test_authority_model` covers five mixed nodes (Muse, ChatGPT, Claude, manual, local agent), attribution, read-only scope denial, expired token HTTP denial, oversized request denial, contribution attribution, self-authorisation denial, and dissent preservation.
+
+## Agent replacement / authority transition
+
+Human principal is durable identity. Participant/node, consent history, contributions, and decision rights persist when agent attachment changes. Consent is granted to the human-node for a mission with capability scope (`read`, `write`, `authorise`); agent acts only through current attachment + token scope + consent. `replace_agent()` revokes prior tokens, records attachment history, and binds new tokens to new `agent_id`; old agent credentials cannot act. Historical records keep original `agent_id`.
+
+Consequential authorisation requires `mission:authorise` token scope, consent `authorise` capability, manual human node (`agent_id=None`), and authoriser principal distinct from proposer principal. This proves separation inside prototype identity records, not cryptographic proof of a real human; hosted version needs strong human authentication/passkeys/OAuth and audit.
+
+Test: `python3 -m tests.test_agent_transition`.

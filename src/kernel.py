@@ -26,13 +26,19 @@ _ensure_column('api_token','expires_at','text')
 _ensure_column('contribution','principal_id','text')
 _ensure_column('contribution','agent_id','text')
 _ensure_column('contribution','sender_type','text')
+_ensure_column('api_token','agent_id','text')
+_ensure_column('decision','proposer_principal_id','text')
+_ensure_column('decision','authoriser_principal_id','text')
+conn.execute('create table if not exists agent_attachment(id text primary key,participant_id text,principal_id text,agent_id text,status text,started_at text,ended_at text)')
 conn.commit()
 def uid(): return str(uuid.uuid4())
 def event(mid,actor,cmd,payload):
     conn.execute('insert into event values(?,?,?,?,?,?)',(uid(),mid,actor,cmd,json.dumps(payload),datetime.datetime.now(datetime.timezone.utc).isoformat())); conn.commit()
-def require_consent(pid,mid,external=False):
+def require_consent(pid,mid,external=False,capability='write'):
     r=conn.execute('select * from consent where participant_id=? and mission_id=? and revoked=0',(pid,mid)).fetchone()
     if not r: raise PermissionError('CONSENT_REQUIRED')
+    scopes=set((r['scope'] or '').split())
+    if capability and capability not in scopes and 'mission' not in scopes: raise PermissionError('CONSENT_SCOPE_REQUIRED')
     if external and not r['external_allowed']: raise PermissionError('EXTERNAL_ACTION_NOT_ALLOWED')
     return dict(r)
 def add_participant(name,role,principal_id=None,agent_id=None,kind='human_agent_pair'):
@@ -42,7 +48,7 @@ def add_participant(name,role,principal_id=None,agent_id=None,kind='human_agent_
 def create_mission(beneficiary,problem,outcome,stop,success):
     if not all([beneficiary,problem,outcome,stop,success]): raise ValueError('MISSION_FIELDS_REQUIRED')
     i=uid(); conn.execute('insert into mission values(?,?,?,?,?,?,?)',(i,beneficiary,problem,outcome,stop,success,'active')); conn.commit(); event(i,'system','mission.create',{}); return i
-def grant_consent(pid,mid,scope='mission',external=False):
+def grant_consent(pid,mid,scope='read write',external=False):
     i=uid(); conn.execute('insert into consent values(?,?,?,?,?,0)',(i,pid,mid,scope,1 if external else 0)); conn.commit(); return i
 def revoke_consent(pid,mid):
     conn.execute('update consent set revoked=1 where participant_id=? and mission_id=?',(pid,mid)); conn.commit(); event(mid,pid,'consent.revoke',{})
@@ -60,7 +66,7 @@ def record_contribution(mid,author,function,summary,consequence):
     if function not in ['need_cost','evidence','alternatives','integration','verification','other']: raise ValueError('BAD_FUNCTION')
     i=uid(); at=attribution(author); conn.execute('insert into contribution(id,mission_id,author_id,function,summary,consequence,principal_id,agent_id,sender_type) values(?,?,?,?,?,?,?,?,?)',(i,mid,author,function,summary,consequence,at['principal_id'],at['agent_id'],at['sender_type'])); conn.commit(); event(mid,author,'contribution.record',{'id':i}); return i
 def propose_decision(mid,author,decision,rationale,dissent=''):
-    require_consent(author,mid); i=uid(); conn.execute('insert into decision values(?,?,?,?,?,?,?)',(i,mid,decision,rationale,dissent,author,'proposed')); conn.commit(); return i
+    require_consent(author,mid); i=uid(); conn.execute('insert into decision(id,mission_id,decision,rationale,dissent,authorised_by,status,proposer_principal_id) values(?,?,?,?,?,?,?,?)',(i,mid,decision,rationale,dissent,author,'proposed',attribution(author)['principal_id'])); conn.commit(); return i
 def record_evidence(mid,author,claim,source,status='unchecked'):
     require_consent(author,mid); i=uid(); conn.execute('insert into evidence values(?,?,?,?,?,?)',(i,mid,claim,source,status,author)); conn.commit(); return i
 def record_resource(mid,pid,human,muse,coord,activity):
@@ -76,17 +82,21 @@ def export_mission(mid):
 
 
 def _hash(x): return hashlib.sha256(x.encode()).hexdigest()
-def issue_token(pid,scope='mission:read mission:write',ttl_seconds=3600):
+def issue_token(pid,scope='mission:read mission:write',ttl_seconds=3600,allow_no_expiry=False):
+    if not ttl_seconds and not allow_no_expiry: raise ValueError('TOKEN_EXPIRY_REQUIRED')
     token='mn_'+secrets.token_urlsafe(32); now=datetime.datetime.now(datetime.timezone.utc)
     expires=(now+datetime.timedelta(seconds=ttl_seconds)).isoformat() if ttl_seconds else None
-    conn.execute('insert into api_token(id,participant_id,token_hash,scope,revoked,created_at,expires_at) values(?,?,?,?,0,?,?)',(uid(),pid,_hash(token),scope,now.isoformat(),expires)); conn.commit(); return token
+    agent_id=attribution(pid)['agent_id'] if 'attribution' in globals() else None
+    conn.execute('insert into api_token(id,participant_id,token_hash,scope,revoked,created_at,expires_at,agent_id) values(?,?,?,?,0,?,?,?)',(uid(),pid,_hash(token),scope,now.isoformat(),expires,agent_id)); conn.commit(); return token
 def authenticate_token(token,required_scope=None):
     if not token: raise PermissionError('AUTH_REQUIRED')
     r=conn.execute('select * from api_token where token_hash=? and revoked=0',(_hash(token),)).fetchone()
     if not r: raise PermissionError('AUTH_INVALID')
     if r['expires_at'] and datetime.datetime.fromisoformat(r['expires_at'])<=datetime.datetime.now(datetime.timezone.utc): raise PermissionError('AUTH_EXPIRED')
     scopes=set((r['scope'] or '').split());
-    if required_scope and required_scope not in scopes and 'mission' not in scopes: raise PermissionError('TOKEN_SCOPE_REQUIRED')
+    if required_scope and required_scope not in scopes: raise PermissionError('TOKEN_SCOPE_REQUIRED')
+    current=attribution(r['participant_id'])['agent_id']
+    if r['agent_id']!=current: raise PermissionError('AGENT_ATTACHMENT_REVOKED')
     return dict(r)
 def authenticate(token,required_scope=None): return authenticate_token(token,required_scope)['participant_id']
 def revoke_token(token):
@@ -115,16 +125,16 @@ def create_thread(mid,actor,title,task_id=None,visibility='mission'):
         t=conn.execute('select * from task where id=?',(task_id,)).fetchone()
         if not t or t['mission_id']!=mid: raise PermissionError('TASK_MISSION_MISMATCH')
     i=uid(); conn.execute('insert into thread(id,mission_id,task_id,title,visibility,creator_id) values(?,?,?,?,?,?)',(i,mid,task_id,title,visibility,actor)); conn.commit(); return i
-def _thread_for_actor(thread_id,actor,mid=None):
+def _thread_for_actor(thread_id,actor,mid=None,capability='read'):
     th=conn.execute('select * from thread where id=?',(thread_id,)).fetchone()
     if not th: raise ValueError('THREAD_NOT_FOUND')
     if mid is not None and th['mission_id']!=mid: raise PermissionError('THREAD_MISSION_MISMATCH')
-    require_consent(actor,th['mission_id'])
+    require_consent(actor,th['mission_id'],capability=capability)
     if th['visibility']=='private' and th['creator_id']!=actor: raise PermissionError('THREAD_PRIVATE')
     if th['visibility'] not in ('mission','private'): raise PermissionError('THREAD_VISIBILITY_DENIED')
     return th
 def send_message(mid,thread_id,sender,sender_type,principal,typ,content,urgency='digest',visibility='mission'):
-    th=_thread_for_actor(thread_id,sender,mid)
+    th=_thread_for_actor(thread_id,sender,mid,capability='write')
     i=uid(); at=attribution(sender); conn.execute('insert into message(id,mission_id,thread_id,sender_id,sender_type,principal_id,type,content,urgency,visibility,created_at,agent_id) values(?,?,?,?,?,?,?,?,?,?,?,?)',(i,mid,thread_id,sender,at['sender_type'],at['principal_id'],typ,content,urgency,th['visibility'],datetime.datetime.now(datetime.timezone.utc).isoformat(),at['agent_id'])); conn.commit(); event(mid,sender,'message.send',{'id':i,'thread':thread_id}); return i
 def read_thread(thread_id,actor):
     th=_thread_for_actor(thread_id,actor)
@@ -147,11 +157,21 @@ def challenge_decision(decision_id,actor,challenge):
     new_dissent=(d['dissent']+'\n' if d['dissent'] else '')+f"CHALLENGE by {actor}: {challenge}"
     conn.execute('update decision set dissent=? where id=?',(new_dissent,decision_id)); conn.commit(); event(d['mission_id'],actor,'decision.challenge',{'decision':decision_id}); return decision_id
 def record_decision(decision_id,authoriser):
-    d=conn.execute('select * from decision where id=?',(decision_id,)).fetchone(); require_consent(authoriser,d['mission_id'])
-    if authoriser==d['authorised_by']: raise PermissionError('PROPOSER_CANNOT_AUTHORISE_OWN_DECISION')
-    conn.execute('update decision set status=?,authorised_by=? where id=?',('approved',authoriser,decision_id)); conn.commit(); event(d['mission_id'],authoriser,'decision.record',{'decision':decision_id}); return decision_id
+    d=conn.execute('select * from decision where id=?',(decision_id,)).fetchone(); require_consent(authoriser,d['mission_id'],capability='authorise')
+    at=attribution(authoriser)
+    if at['agent_id'] is not None: raise PermissionError('HUMAN_AUTHORISER_REQUIRED')
+    proposer_principal=d['proposer_principal_id'] or attribution(d['authorised_by'])['principal_id']
+    if at['principal_id']==proposer_principal: raise PermissionError('PROPOSER_CANNOT_AUTHORISE_OWN_DECISION')
+    conn.execute('update decision set status=?,authorised_by=?,authoriser_principal_id=? where id=?',('approved',authoriser,at['principal_id'],decision_id)); conn.commit(); event(d['mission_id'],authoriser,'decision.record',{'decision':decision_id,'principal_id':at['principal_id']}); return decision_id
+def replace_agent(pid,new_agent_id):
+    # Human principal/participant/consent/history persist; agent attachment is replaceable.
+    at=attribution(pid); now=datetime.datetime.now(datetime.timezone.utc).isoformat()
+    conn.execute("update agent_attachment set status='revoked',ended_at=? where participant_id=? and status='active'",(now,pid))
+    conn.execute('update api_token set revoked=1 where participant_id=?',(pid,))
+    conn.execute('update participant set agent_id=?,kind=? where id=?',(new_agent_id,'human_agent_pair' if new_agent_id else 'manual',pid))
+    conn.execute('insert into agent_attachment values(?,?,?,?,?,?,?)',(uid(),pid,at['principal_id'],new_agent_id,'active',now,None)); conn.commit(); return pid
 def mission_state(mid,actor=None):
-    if actor: require_consent(actor,mid)
+    if actor: require_consent(actor,mid,capability='read')
     exp=export_mission(mid); m=exp['mission'][0]
     return {
       'goal':m['outcome'],'problem':m['problem'],'status':m['status'],

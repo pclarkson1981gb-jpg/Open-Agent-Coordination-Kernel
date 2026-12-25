@@ -57,6 +57,12 @@ TOOLS = {
         'inputSchema': {'type':'object','properties':{'decision_id':{'type':'string'},'challenge':{'type':'string'}},'required':['decision_id','challenge']},
         'call': lambda actor,a: {'decision_id': kernel.challenge_decision(a['decision_id'], actor, a['challenge'])},
     },
+    'decision_authorise': {
+        'scope':'mission:authorise',
+        'description': 'Human manual authorisation of a proposed decision; agent-attached nodes are denied by kernel.',
+        'inputSchema': {'type':'object','properties':{'decision_id':{'type':'string'}},'required':['decision_id']},
+        'call': lambda actor,a: {'decision_id': kernel.record_decision(a['decision_id'], actor)},
+    },
     'evidence_record': {
         'scope':'mission:write',
         'description': 'Record an evidence claim with source reference and status.',
@@ -82,7 +88,7 @@ def handle_rpc(actor, req, scopes=()):
             result = {'tools':[{'name':k,'description':v['description'],'inputSchema':v['inputSchema']} for k,v in TOOLS.items()]}
         elif method == 'tools/call':
             p = req['params']; tool=TOOLS[p['name']]; required=tool.get('scope');
-            if required and required not in scopes and 'mission' not in scopes: raise PermissionError('TOKEN_SCOPE_REQUIRED')
+            if required and required not in scopes: raise PermissionError('TOKEN_SCOPE_REQUIRED')
             out = tool['call'](actor, p.get('arguments',{}))
             result = {'content':[{'type':'text','text':json.dumps(out)}], 'structuredContent': out}
         else:
