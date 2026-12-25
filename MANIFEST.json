@@ -39,6 +39,18 @@
       "sha256": "90107c49f534e4a6726707434eda76c9eee8d1a79f65c30f24c7ad905e285106"
     },
     {
+      "path": "deploy/Caddyfile.example",
+      "sha256": "2ae0363b7d6d6c402ddb677eae7bf779ebaed1b362e4aed2a348609d5adc0a52"
+    },
+    {
+      "path": "deploy/backup.sh",
+      "sha256": "953efdc08ddee7e1992a0f0a247edd07f12485921f32ecab6b722bca1dcfdd3d"
+    },
+    {
+      "path": "deploy/oack.service",
+      "sha256": "e7180963d8e81fa4ae557c004e6ae2ea0951c1cfdb9e524122e26bb0e9e0fa49"
+    },
+    {
       "path": "docs/agent-plugin-routes.md",
       "sha256": "0cb88de8c2731d8e1def7f9fb361949d01a095c3a5ccae7fd0c3d9f625d68f98"
     },
@@ -52,7 +64,7 @@
     },
     {
       "path": "docs/deployment-validation.md",
-      "sha256": "65c53489fc15f065cc213c61acd1a438deb863b4c1cf744c0fd526d0e6427e9d"
+      "sha256": "319a3c5626147050ad40412ead24c6b7474075e25c513e17db9263f203d3a717"
     },
     {
       "path": "docs/minimal-kernel-substrate.md",
