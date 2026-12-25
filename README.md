@@ -24,6 +24,7 @@ python3 -m tests.test_agent_transition
 python3 -m tests.test_authority_e2e_http
 python3 -m tests.test_journey_blockers
 python3 -m tests.test_journey_http
+python3 -m tests.test_stdio_revalidation
 python3 -m tests.rehearsal_missing_coordinator
 ```
 

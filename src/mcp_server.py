@@ -1,8 +1,11 @@
 """Legacy stdio MCP: authenticated actor-bound only. Set OACK_TOKEN; caller IDs ignored."""
 import sys,json,os
 from src import kernel
+TOKEN=os.environ.get('OACK_TOKEN','')
+def _auth():
+    row=kernel.authenticate_token(TOKEN); return row['participant_id'],set((row['scope'] or '').split())
 try:
-    row=kernel.authenticate_token(os.environ.get('OACK_TOKEN','')); ACTOR=row['participant_id']; SCOPES=set((row['scope'] or '').split())
+    ACTOR,SCOPES=_auth()
 except Exception as e:
     print(json.dumps({'jsonrpc':'2.0','id':None,'error':{'code':-32001,'message':str(e)}}),flush=True); raise SystemExit(1)
 TOOLS={
@@ -19,7 +22,7 @@ for line in sys.stdin:
         if method=='initialize': result={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'open-agent-coordination-kernel','version':'0.2'}}
         elif method=='tools/list': result={'tools':[{'name':k,'description':k,'inputSchema':{'type':'object'}} for k in TOOLS]}
         elif method=='tools/call':
-            p=req['params']; scope,fn=TOOLS[p['name']]
+            p=req['params']; scope,fn=TOOLS[p['name']]; ACTOR,SCOPES=_auth()
             if scope not in SCOPES: raise PermissionError('TOKEN_SCOPE_REQUIRED')
             out=fn(p.get('arguments',{})); result={'content':[{'type':'text','text':json.dumps(out)}]}
         else: raise ValueError('unknown_method')

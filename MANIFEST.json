@@ -24,7 +24,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1c5817f02ec4f35483ef64783c61450859941f4aa4b799094c74ac75f7724d47"
+      "sha256": "237c76543d6e0c4db1e79638f84680a4bfd88cac4f630fac3857d5a0bb9b154b"
     },
     {
       "path": "SECURITY.md",
@@ -128,7 +128,7 @@
     },
     {
       "path": "src/mcp_server.py",
-      "sha256": "6089aaeafc73aa2be5c310600bc754300550b7a810951cd7e896fb53b9949f56"
+      "sha256": "75af563a992a40e1c34cff135e0b15558a193e70790e2ab3e1338e557adf20d8"
     },
     {
       "path": "tests/rehearsal_missing_coordinator.py",
@@ -165,6 +165,10 @@
     {
       "path": "tests/test_prototype.py",
       "sha256": "54ff1cd4606c5a4117e4676aef621911cfe8e60caf3ac273a7bf45b9173283f4"
+    },
+    {
+      "path": "tests/test_stdio_revalidation.py",
+      "sha256": "71886e582e23263eba9cefddc76477f45cde6e6e5193399e316df01a671b20b1"
     },
     {
       "path": "trial-001/01-mission-brief.md",
