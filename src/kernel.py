@@ -94,8 +94,8 @@ def export_mission(mid,include_private=False):
     return out
 def own_export(pid,mid):
     require_consent(pid,mid,capability='read'); exp=export_mission(mid)
-    exp['own']={k:[r for r in v if isinstance(r,dict) and pid in (r.get('participant_id'),r.get('author_id'),r.get('sender_id'),r.get('owner_id'))] for k,v in exp.items() if isinstance(v,list)}
-    return exp
+    own={k:[r for r in v if isinstance(r,dict) and pid in (r.get('participant_id'),r.get('author_id'),r.get('sender_id'),r.get('owner_id'),r.get('from_owner'),r.get('to_owner'))] for k,v in exp.items() if isinstance(v,list)}
+    return {'mission':exp['mission'],'decision_context':exp['decision'],'own':own}
 def list_threads(mid,actor):
     require_consent(actor,mid,capability='read')
     return [dict(r) for r in conn.execute('select * from thread where mission_id=?',(mid,)) if r['visibility']=='mission' or r['creator_id']==actor]
@@ -175,7 +175,7 @@ def acknowledge_handoff(hid,actor,status,note=''):
     if t['owner_id']!=h['from_owner']: raise PermissionError('HANDOFF_OWNER_CHANGED')
     if status not in ['accepted','declined','clarification']: raise ValueError('BAD_ACK')
     i=uid(); conn.execute('insert into acknowledgement values(?,?,?,?,?)',(i,hid,actor,status,note))
-    conn.execute('update handoff set status=? where id=?',(status,hid))
+    conn.execute('update handoff set status=? where id=?',('pending' if status=='clarification' else status,hid))
     if status=='accepted':
         conn.execute('update task set owner_id=?,status=? where id=?',(actor,'claimed',h['task_id']))
         conn.execute('insert into assignment_history values(?,?,?,?,?,?)',(uid(),h['task_id'],h['from_owner'],actor,h['reason'],datetime.datetime.now(datetime.timezone.utc).isoformat()))

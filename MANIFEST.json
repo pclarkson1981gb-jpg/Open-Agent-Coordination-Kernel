@@ -24,7 +24,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "bf6109e31c915e685ed4e9919ea54a85d13a79fced6f189035e7d34f2702f92a"
+      "sha256": "1c5817f02ec4f35483ef64783c61450859941f4aa4b799094c74ac75f7724d47"
     },
     {
       "path": "SECURITY.md",
@@ -120,15 +120,15 @@
     },
     {
       "path": "src/kernel.py",
-      "sha256": "91063acb7572d66dcc8d8b2766032e1e7aadf685090da7ce1571768968634979"
+      "sha256": "9d2c03e8d6711ee84fdfe298ffe50a8cd1ad6f7d25bea89fd1b5e4588bec6de6"
     },
     {
       "path": "src/mcp_http_server.py",
-      "sha256": "de530fa583e5eda87061a8b2f6722f9658e4e5a642cafea5ff140ccf47b1d20f"
+      "sha256": "8bffb441e0e5b1e3b05de14fef79be1aed69fd5691af98168e31f58f8dfe840d"
     },
     {
       "path": "src/mcp_server.py",
-      "sha256": "00511d41e356dc4d05cb498d7978b9a95b69e2cac4b66b4c9fc7516c714a557f"
+      "sha256": "6089aaeafc73aa2be5c310600bc754300550b7a810951cd7e896fb53b9949f56"
     },
     {
       "path": "tests/rehearsal_missing_coordinator.py",
@@ -152,7 +152,11 @@
     },
     {
       "path": "tests/test_journey_blockers.py",
-      "sha256": "166e0d5c3a032f0167c9c947a9cfa73179d3bd9b0ca63ed58e366e50ce91123e"
+      "sha256": "53adf696ab7a232925ddf79b3b5fc4948869fd62224dd37237bc759c68867a2d"
+    },
+    {
+      "path": "tests/test_journey_http.py",
+      "sha256": "977f165ddcf467d09ee10a9f830094532a5329d3b3d348f9d24b3d339bf017d5"
     },
     {
       "path": "tests/test_mcp_http_endpoint.py",
@@ -160,7 +164,7 @@
     },
     {
       "path": "tests/test_prototype.py",
-      "sha256": "e5e633d29c36a043b7dbaf086285ac7572d8221722f21791493343b22b75a382"
+      "sha256": "54ff1cd4606c5a4117e4676aef621911cfe8e60caf3ac273a7bf45b9173283f4"
     },
     {
       "path": "trial-001/01-mission-brief.md",

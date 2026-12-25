@@ -16,7 +16,7 @@ try:
     kernel.record_contribution(m,q,'evidence','x','y'); raise AssertionError('revoked consent allowed')
 except PermissionError: pass
 # MCP stdio smoke
-proc=subprocess.Popen([sys.executable,'-m','src.mcp_server'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,cwd='.')
+proc=subprocess.Popen([sys.executable,'-m','src.mcp_server'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,cwd='.',env=dict(os.environ,OACK_TOKEN=kernel.issue_token(p)))
 proc.stdin.write(json.dumps({'jsonrpc':'2.0','id':1,'method':'tools/list'})+'\n'); proc.stdin.flush()
 resp=json.loads(proc.stdout.readline()); assert len(resp['result']['tools'])==6, resp
 proc.kill()

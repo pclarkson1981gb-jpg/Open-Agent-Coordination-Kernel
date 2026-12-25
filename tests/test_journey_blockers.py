@@ -22,3 +22,8 @@ kernel.grant_consent(b,m,scope='read write authorise'); kernel.acknowledge_hando
 exp=kernel.export_mission(m); assert exp['participant'] and exp['consent'] and exp['handoff'] and exp['acknowledgement']
 state=kernel.mission_state(m,o); assert state['next_action'] and state['authority_limits'] and state['tasks'][0]['owner_name']=='B'
 print('PASS journey blockers')
+# clarification then accept; own export boundary
+t2=kernel.create_task(m,b,'Second','out'); h3=kernel.handoff_task(t2,b,a,'x','y')
+kernel.acknowledge_handoff(h3,a,'clarification'); kernel.acknowledge_handoff(h3,a,'accepted')
+own=kernel.own_export(a,m); assert 'contribution' not in own and own['own']
+print('PASS clarification + own export boundary')
